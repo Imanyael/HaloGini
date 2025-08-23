@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ConvexProvider, ConvexReactClient } from "convex/react";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
@@ -96,13 +97,17 @@ export default function RootLayout() {
     SplashScreen.hideAsync();
   }, []);
 
+  const convex = new ConvexReactClient(process.env.EXPO_PUBLIC_CONVEX_URL!);
+
   return (
-    <QueryClientProvider client={queryClient}>
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <AgentProvider>
-          <RootLayoutNav />
-        </AgentProvider>
-      </GestureHandlerRootView>
-    </QueryClientProvider>
+    <ConvexProvider client={convex}>
+      <QueryClientProvider client={queryClient}>
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <AgentProvider>
+            <RootLayoutNav />
+          </AgentProvider>
+        </GestureHandlerRootView>
+      </QueryClientProvider>
+    </ConvexProvider>
   );
 }

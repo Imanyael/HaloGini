@@ -121,10 +121,12 @@ export default function PaymentDetailScreen() {
           <Text style={styles.sectionTitle}>Metadata</Text>
           
           {Object.entries(payment.metadata).map(([key, value]) => (
-            <View key={key} style={styles.detailRow}>
-              <Text style={styles.detailLabel}>{key}</Text>
-              <Text style={styles.detailValue}>{String(value)}</Text>
-            </View>
+            <React.Fragment key={key}>
+              <View style={styles.detailRow}>
+                <Text style={styles.detailLabel}>{key}</Text>
+                <Text style={styles.detailValue}>{String(value)}</Text>
+              </View>
+            </React.Fragment>
           ))}
         </View>
 
