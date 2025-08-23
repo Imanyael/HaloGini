@@ -115,7 +115,7 @@ export default function VoiceLobbyScreen() {
             <Text style={styles.actionText}>Projector Mode</Text>
           </TouchableOpacity>
           
-          <TouchableOpacity style={styles.actionButton} onPress={() => router.push('/ops')}>
+          <TouchableOpacity style={styles.actionButton} onPress={() => router.push('/ops' as any)}>
             <Activity size={18} color="#8B5CF6" />
             <Text style={styles.actionText}>Operator Console</Text>
           </TouchableOpacity>

@@ -74,12 +74,12 @@ interface ResultCardProps {
 }
 
 const ResultCardComponent: React.FC<ResultCardProps> = ({ card, horizontal = false }) => {
-  const getCardGradient = (type: string): readonly [string, string] => {
+  const getCardGradient = (type: string) => {
     switch (type) {
-      case 'search': return ['#8B5CF6', '#7C3AED'] as const;
-      case 'payment': return ['#10B981', '#059669'] as const;
-      case 'email': return ['#3B82F6', '#2563EB'] as const;
-      default: return ['#6B7280', '#4B5563'] as const;
+      case 'search': return ['#8B5CF6', '#7C3AED'];
+      case 'payment': return ['#10B981', '#059669'];
+      case 'email': return ['#3B82F6', '#2563EB'];
+      default: return ['#6B7280', '#4B5563'];
     }
   };
 
