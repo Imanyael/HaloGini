@@ -76,7 +76,7 @@ interface ResultCardProps {
 }
 
 const ResultCard: React.FC<ResultCardProps> = ({ card, horizontal = false }) => {
-  const getCardGradient = (type: string) => {
+  const getCardGradient = (type: string): [string, string] => {
     switch (type) {
       case 'search': return ['#8B5CF6', '#7C3AED'];
       case 'payment': return ['#10B981', '#059669'];
