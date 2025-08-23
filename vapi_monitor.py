@@ -5,6 +5,7 @@ import requests
 from typing import Optional, Dict, Any
 from dotenv import load_dotenv
 
+
 load_dotenv()
 
 VAPI_API_KEY = os.getenv("VAPI_API_KEY", "").strip()
