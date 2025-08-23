@@ -15,4 +15,13 @@ export default defineSchema({
     createdAt: v.number(),
     metadata: v.optional(v.record(v.string(), v.string())),
   }),
+  callStates: defineTable({
+    state: v.string(),
+    call_id: v.string(),
+    timestamp: v.string(),
+    source: v.string(),
+    request_id: v.string(),
+  })
+    .index("by_call_id", ["call_id"])
+    .index("by_timestamp", ["timestamp"]),
 });
