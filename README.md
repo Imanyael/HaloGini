@@ -1,198 +1,302 @@
-# Vapi Voice Assistant State Monitor
+# Voice AI Agent Platform
 
-A real-time monitoring system that tracks when users are **speaking** vs **listening** during Vapi voice assistant calls. Perfect for triggering external APIs or automations based on conversation state.
+A comprehensive React Native mobile application for voice AI interactions with real-time monitoring, projector support, and multi-modal agent capabilities. Built with Expo, TypeScript, and modern mobile UX patterns.
 
-> ⚠️ This repo ships a working local server + test harness. The Vapi integration is scaffolded with sensible defaults and can run in **simulation mode** if your Vapi credentials aren’t configured yet.
+> 🚀 This is a production-ready mobile app with voice AI integration, real-time state management, and cross-platform compatibility (iOS, Android, Web).
+
+---
+
+## Features
+
+### 🎤 Voice AI Integration
+- **VAPI Integration**: Real-time voice conversations with AI agents
+- **Multi-Model Support**: GPT-5 primary, Claude 4 Sonnet fallback
+- **Live Transcription**: Real-time speech-to-text with visual feedback
+- **Voice Controls**: Push-to-talk, continuous listening, barge-in support
+
+### 📱 Mobile-First Design
+- **Cross-Platform**: iOS, Android, and Web support
+- **Responsive UI**: Optimized for mobile and tablet experiences
+- **Offline Capability**: Graceful degradation when network is unavailable
+- **Accessibility**: Full keyboard navigation and screen reader support
+
+### 🎯 Projector & Presentation Mode
+- **Dual-Projector Support**: Split captions and results across two displays
+- **Single-Screen Fallback**: Unified view for single projector setups
+- **High-Contrast Mode**: Optimized for projection visibility
+- **Real-Time Updates**: Live captions and result cards
+
+### 🛠 Agent Orchestration
+- **Tool Integration**: Browser automation, payments, email composition
+- **Error Recovery**: Automatic retry and self-healing capabilities
+- **Real-Time Monitoring**: Live logs and tool call timeline
+- **Operator Console**: Debug interface for monitoring and control
 
 ---
 
 ## Setup
 
-### 1) Clone and install
+### 1) Prerequisites
+- Node.js 18+ or Bun
+- Expo CLI (`npm install -g @expo/cli`)
+- iOS Simulator (Mac) or Android Studio (for mobile testing)
+- Modern web browser (for web testing)
+
+### 2) Installation
 ```bash
 git clone <this-repo>
-cd vapiskeleton  # or the cloned folder name
-python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-pip install -r requirements.txt
+cd voice-ai-agent
+bun install  # or npm install
 ```
-If you prefer explicit install instead of requirements:
+
+### 3) Environment Configuration
+Create environment variables for your services:
 ```bash
-pip install fastapi uvicorn requests python-dotenv pydantic daily-python
+# Convex (Backend)
+EXPO_PUBLIC_CONVEX_URL=your_convex_deployment_url
+
+# VAPI (Voice AI)
+VAPI_API_KEY=your_vapi_api_key
+VAPI_ASSISTANT_ID=your_assistant_id
+
+# Optional: External integrations
+OPENAI_API_KEY=your_openai_key
+ANTHROPIC_API_KEY=your_anthropic_key
 ```
 
-### 2) Set up environment variables
-Create an `.env` file at the project root (a template is provided as `.env.example`):
+### 4) Start Development
 ```bash
-echo "VAPI_API_KEY=your_vapi_api_key_here" > .env
-echo "VAPI_ASSISTANT_ID=assistant_xxx" >> .env
-echo "LOCAL_SERVER=http://localhost:8002" >> .env
-# Optional: forward updates to an external webhook you own
-# echo "EXTERNAL_WEBHOOK=https://your-api.com/webhook" >> .env
-```
+# Start the Expo development server
+bun start
 
-### 3) Get your Vapi credentials
-- Go to **Vapi Dashboard**
-- Copy your **API key** and **Assistant ID**
-- Update the `VAPI_ASSISTANT_ID` in `.env` **or** edit `backend/vapi_monitor.py`
+# Or start with specific platform
+bun run start-web      # Web only
+bun run start          # All platforms with tunnel
+```
 
 ---
 
-## Usage
+## App Structure
 
-### A) Basic Monitoring (local UI)
-Start the web interface:
+### 📁 Core Routes
+- **`/` (Voice Lobby)**: Main entry point with mic permissions and device selection
+- **`/session/[id]`**: Active conversation interface with live captions
+- **`/projector`**: Full-screen presentation mode for projectors
+- **`/ops`**: Operator console for monitoring and debugging
+- **`/payment/[id]`**: Payment processing and confirmation
+- **`/email/preview`**: Email composition and preview
+
+### 🧩 Key Components
+- **`VoiceHUD`**: Voice controls with visual feedback
+- **`ProjectorScene`**: Dual/single projector display management
+- **`TurnList`**: Conversation history with AI model indicators
+- **`ToolActivityFeed`**: Real-time tool execution monitoring
+- **`LatencyChip`**: Network performance indicator
+- **`ConsentBar`**: Privacy and permissions management
+
+### 🔧 State Management
+- **React Query**: Server state and caching
+- **Convex**: Real-time backend with live updates
+- **AsyncStorage**: Persistent local settings
+- **Context Providers**: Shared app state management
+
+---
+
+## Development
+
+### 🏗 Tech Stack
+- **Frontend**: React Native + Expo 53
+- **Language**: TypeScript with strict type checking
+- **Backend**: Convex (real-time database)
+- **State**: React Query + Context Hooks
+- **Styling**: React Native StyleSheet
+- **Icons**: Lucide React Native
+- **Voice**: VAPI integration
+- **Animations**: React Native Animated API
+
+### 🧪 Testing & Debugging
 ```bash
-cd backend
-python3 server.py
-```
-Open **http://localhost:8002** to see the live state display.
+# Run type checking
+npx tsc --noEmit
 
-### B) Start Vapi call monitoring
-In a new terminal (same `venv`):
+# Run linting
+bun run lint
+
+# Test on different platforms
+bun start --web          # Web browser
+bun start --ios          # iOS Simulator
+bun start --android      # Android Emulator
+```
+
+### 📦 Building for Production
 ```bash
-cd backend
-python3 vapi_monitor.py
-```
-This will attempt to create a Vapi **web call** and monitor speaking/listening states.  
-If Vapi isn’t configured, it will fall back to **simulation mode** that alternates states so you can test your automations.
+# Web build
+expx export --platform web
 
----
-
-## Hooking Up External APIs
-
-The system sends HTTP `POST` requests to `http://localhost:8002/user_state` with this payload:
-```json
-{"state": "speaking"}
-```
-or
-```json
-{"state": "listening"}
-```
-
-To integrate with your own API, you have three options:
-
-**1) Change the local forwarding URL via `.env`:**
-```env
-EXTERNAL_WEBHOOK=https://your-api.com/webhook
-```
-The server will forward each state change to this URL automatically.
-
-**2) Modify the forwarding code in `backend/server.py`:**
-```python
-# Inside update_user_state()
-requests.post("https://your-api.com/webhook", json={"vapi_state": user_state.state})
-```
-
-**3) Poll the local state directly**
-Fetch `GET http://localhost:8002/current_state` to read the latest state value.
-
----
-
-## Integration Examples
-
-**Trigger Slack notifications:**
-```python
-if user_state.state == "speaking":
-    slack_webhook("User is speaking to the AI assistant")
-```
-
-**Control smart home devices (indicator light):**
-```python
-if user_state.state == "listening":
-    turn_on_indicator_light()  # Show AI is listening
-else:
-    turn_off_indicator_light()  # User is talking
-```
-
-**Log conversation analytics:**
-```python
-analytics.track("conversation_state", {
-    "state": user_state.state,
-    "timestamp": datetime.now().isoformat(),
-    "call_id": call_id
-})
+# Mobile builds require EAS
+eas build --platform ios
+eas build --platform android
 ```
 
 ---
 
-## Testing
+## Configuration
 
-- **Test the frontend without Vapi:**
-  ```bash
-  python3 backend/test_states.py  # Simulates state changes
-  ```
+### 🎛 Voice Settings
+- **Primary Model**: GPT-5 for main conversations
+- **Fallback Model**: Claude 4 Sonnet for safety checks
+- **Latency Monitoring**: Real-time network performance
+- **Device Selection**: Microphone and speaker configuration
 
-- **Test your assistant configuration:**
-  ```bash
-  python3 backend/test_assistant.py  # Verifies assistant ID is reachable
-  ```
+### 🖥 Projector Setup
+- **Dual Mode**: Separate captions and results displays
+- **Single Mode**: Combined view for single projector
+- **High Contrast**: Optimized colors for projection
+- **Keyboard Controls**: Space (push-to-talk), G+B (browser panel)
 
----
-
-## How It Works
-
-- **Vapi Integration** — (optional) Create web calls via Vapi’s REST API and (optionally) poll the call for status.
-- **State Detection** — Either parse Vapi events (when available) or simulate speaking/listening transitions if real events are unavailable.
-- **Real-time Updates** — When the state changes, the monitor posts to the local server.
-- **Web Interface** — A tiny HTML page shows the current state and last-updated time.
-- **API Integration** — Local server can forward updates to your webhook if `EXTERNAL_WEBHOOK` is set.
-
-> Because Vapi event payloads can differ by account/config, we’ve isolated mapping logic in `VapiMonitor._extract_state_from_payload()`—adjust as needed once you confirm your event fields.
+### 🔐 Privacy & Security
+- **Minimal PII Storage**: Tokenized data where possible
+- **Consent Management**: Recording and analytics permissions
+- **Audit Logging**: Complete tool execution history
+- **Secure Storage**: Encrypted local preferences
 
 ---
 
-## Files
+## Architecture
 
-- `backend/server.py` — FastAPI server with web UI and webhook endpoints
-- `backend/vapi_monitor.py` — Vapi integration and state monitoring (with simulation fallback)
-- `backend/test_states.py` — Simulate state changes without Vapi
-- `backend/test_assistant.py` — Validate Vapi assistant configuration
-- `requirements.txt` — Python deps
+### 🏛 System Design
+- **Mobile-First**: React Native with web compatibility
+- **Real-Time**: Convex backend with live synchronization
+- **Modular**: Component-based architecture with clear separation
+- **Scalable**: Designed for production deployment
+
+### 🔄 Data Flow
+1. **Voice Input** → VAPI processes speech-to-text
+2. **AI Processing** → GPT-5/Claude generates responses
+3. **Tool Execution** → Browser automation, payments, emails
+4. **Real-Time Updates** → Convex syncs state across devices
+5. **Visual Output** → Mobile UI and projector displays
+
+### 🌐 Cross-Platform Support
+- **iOS**: Native performance with Expo Go
+- **Android**: Full feature parity
+- **Web**: React Native Web compatibility
+- **Projectors**: Dedicated presentation interface
+
+---
+
+## Project Structure
+
+```
+app/
+  (tabs)/           # Tab navigation routes
+    index.tsx       # Voice lobby (main screen)
+    sessions.tsx    # Session management
+    emails.tsx      # Email interface
+    payments.tsx    # Payment history
+    settings.tsx    # App configuration
+  session/[id].tsx  # Active conversation
+  projector.tsx     # Presentation mode
+  ops.tsx          # Operator console
+  _layout.tsx      # Root navigation
+
+components/
+  VoiceHUD.tsx     # Voice controls
+  ProjectorScene.tsx # Projector display
+  TurnList.tsx     # Conversation history
+  ToolActivityFeed.tsx # Tool monitoring
+  ConsentBar.tsx   # Privacy controls
+
+convex/
+  schema.ts        # Database schema
+  users.ts         # User management
+  callStates.ts    # Voice state tracking
+
+providers/
+  AgentProvider.tsx # Global state management
+```
 
 ---
 
 ## Troubleshooting
 
-- **“Call ends immediately”** — Check your assistant ID & Vapi dashboard configuration.
-- **“No state updates”** — Ensure `server.py` is running on port **8002** and `LOCAL_SERVER` is correct.
-- **“Assistant not found”** — Verify your API key and assistant ID in `.env`.
-- **CORS issues** — The server enables permissive CORS by default; tighten as needed.
+### 🐛 Common Issues
+
+**Metro bundler errors:**
+- Clear cache: `npx expo start --clear`
+- Reset node_modules: `rm -rf node_modules && bun install`
+
+**Voice permissions:**
+- Web: Browser must allow microphone access
+- Mobile: Check device settings for app permissions
+
+**Convex connection:**
+- Verify `EXPO_PUBLIC_CONVEX_URL` is set correctly
+- Check Convex dashboard for deployment status
+
+**TypeScript errors:**
+- Run `npx tsc --noEmit` to check types
+- Ensure all imports are correctly typed
+
+**Web compatibility:**
+- Some React Native APIs don't work on web
+- Check Platform.OS conditions for web-specific code
 
 ---
 
-## API Reference (local server)
+## API Integration
 
-**`POST /user_state`**
-```json
-{"state": "speaking|listening"}
+### 🔌 Convex Functions
+
+**Store Call State:**
+```typescript
+storeCallState({
+  state: "speaking" | "listening",
+  call_id: string,
+  timestamp: string,
+  source: string,
+  request_id: string
+})
 ```
 
-**`GET /current_state`**
-```json
-{
-  "state": "listening",
-  "last_updated": "2025-08-23T12:34:56.000Z",
-  "call_id": "call_123"
-}
+**Get Call States:**
+```typescript
+getCallStates({ call_id: string })
 ```
 
-**`POST /vapi/events`** (optional Vapi webhook ingress)  
-Accepts raw JSON; if it contains recognizable fields, the server will update local state.
+**User Management:**
+```typescript
+addUser({ name: string, email: string, createdAt: number })
+getUsers()
+```
+
+### 🎤 VAPI Integration
+- Real-time voice processing
+- Speech-to-text transcription
+- AI response generation
+- State change notifications
 
 ---
 
-## About
+## Contributing
 
-Skeleton for YC hackathon / internal prototyping.
+### 🤝 Development Guidelines
+- Follow TypeScript strict mode
+- Use React Native best practices
+- Maintain cross-platform compatibility
+- Write comprehensive console logs for debugging
+- Add testId props for UI testing
+- Handle errors gracefully with user-friendly messages
 
-**Resources**  
-- Readme • Activity  
-- Stars: 0 • Watchers: 0 • Forks: 0  
-- Releases: none • Packages: none
+### 📋 Code Style
+- Use explicit type annotations
+- Prefer functional components with hooks
+- Use React.memo(), useMemo(), useCallback() for optimization
+- Follow established project structure
+- Use StyleSheet for all styling
 
 ---
 
 ## License
 
-MIT
+MIT - Feel free to use this project as a foundation for your voice AI applications.

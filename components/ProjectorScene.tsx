@@ -1,10 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
-const { width, height } = Dimensions.get('window');
-
-interface ResultCard {
+interface ResultCardData {
   id: string;
   type: string;
   title: string;
@@ -15,7 +13,7 @@ interface ResultCard {
 interface ProjectorSceneProps {
   isDualProjector: boolean;
   currentCaption: string;
-  resultCards: ResultCard[];
+  resultCards: ResultCardData[];
 }
 
 export const ProjectorScene: React.FC<ProjectorSceneProps> = ({
@@ -40,7 +38,7 @@ export const ProjectorScene: React.FC<ProjectorSceneProps> = ({
             <Text style={styles.resultsTitle}>Results & Media</Text>
             <ScrollView style={styles.resultsList}>
               {resultCards.map((card) => (
-                <ResultCard key={card.id} card={card} />
+                <ResultCardComponent key={card.id} card={card} />
               ))}
             </ScrollView>
           </View>
@@ -62,7 +60,7 @@ export const ProjectorScene: React.FC<ProjectorSceneProps> = ({
         <Text style={styles.resultsTitle}>Results</Text>
         <ScrollView horizontal style={styles.horizontalResultsList}>
           {resultCards.map((card) => (
-            <ResultCard key={card.id} card={card} horizontal />
+            <ResultCardComponent key={card.id} card={card} horizontal />
           ))}
         </ScrollView>
       </View>
@@ -71,17 +69,17 @@ export const ProjectorScene: React.FC<ProjectorSceneProps> = ({
 };
 
 interface ResultCardProps {
-  card: ResultCard;
+  card: ResultCardData;
   horizontal?: boolean;
 }
 
-const ResultCard: React.FC<ResultCardProps> = ({ card, horizontal = false }) => {
-  const getCardGradient = (type: string): [string, string] => {
+const ResultCardComponent: React.FC<ResultCardProps> = ({ card, horizontal = false }) => {
+  const getCardGradient = (type: string) => {
     switch (type) {
-      case 'search': return ['#8B5CF6', '#7C3AED'];
-      case 'payment': return ['#10B981', '#059669'];
-      case 'email': return ['#3B82F6', '#2563EB'];
-      default: return ['#6B7280', '#4B5563'];
+      case 'search': return ['#8B5CF6', '#7C3AED'] as const;
+      case 'payment': return ['#10B981', '#059669'] as const;
+      case 'email': return ['#3B82F6', '#2563EB'] as const;
+      default: return ['#6B7280', '#4B5563'] as const;
     }
   };
 
