@@ -1,0 +1,7 @@
+target/
+.env
+.env.local
+*.log
+.git/
+README.md
+.gitignore
