@@ -1,225 +1,129 @@
-import React from "react";
-import { 
-  StyleSheet, 
-  Text, 
-  View, 
-  ScrollView, 
-  TouchableOpacity,
-  RefreshControl,
-  ActivityIndicator,
-  Platform
-} from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { 
-  Activity, 
-  DollarSign, 
-  MessageSquare, 
-  Mail,
-  AlertCircle,
-  TrendingUp,
-  Clock,
-  CheckCircle
-} from "lucide-react-native";
-import { useAgent } from "@/providers/AgentProvider";
-import { useQuery } from "@tanstack/react-query";
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Mic, MicOff, Settings, Activity, Play } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { VoiceHUD } from '@/components/VoiceHUD';
+import { DeviceSelector } from '@/components/DeviceSelector';
+import { LatencyChip } from '@/components/LatencyChip';
+import { ConsentBar } from '@/components/ConsentBar';
 
-interface StatCardProps {
-  title: string;
-  value: string | number;
-  icon: React.ReactNode;
-  trend?: number;
-  gradient: string[];
-}
+export default function VoiceLobbyScreen() {
+  const router = useRouter();
+  const [hasPermission, setHasPermission] = useState<boolean>(false);
+  const [isRecording, setIsRecording] = useState<boolean>(false);
+  const [transcript, setTranscript] = useState<string>('');
+  const [latency, setLatency] = useState<number>(45);
 
-const StatCard: React.FC<StatCardProps> = ({ title, value, icon, trend, gradient }) => (
-  <LinearGradient
-    colors={gradient}
-    style={styles.statCard}
-    start={{ x: 0, y: 0 }}
-    end={{ x: 1, y: 1 }}
-  >
-    <View style={styles.statCardHeader}>
-      {icon}
-      {trend !== undefined && (
-        <View style={styles.trendContainer}>
-          <TrendingUp size={14} color={trend > 0 ? '#10B981' : '#EF4444'} />
-          <Text style={[styles.trendText, { color: trend > 0 ? '#10B981' : '#EF4444' }]}>
-            {Math.abs(trend)}%
-          </Text>
-        </View>
-      )}
-    </View>
-    <Text style={styles.statValue}>{value}</Text>
-    <Text style={styles.statTitle}>{title}</Text>
-  </LinearGradient>
-);
+  useEffect(() => {
+    checkMicPermission();
+    const interval = setInterval(() => {
+      setLatency(Math.floor(Math.random() * 50) + 20);
+    }, 2000);
+    return () => clearInterval(interval);
+  }, []);
 
-interface RecentActivityProps {
-  type: 'session' | 'payment' | 'email' | 'error';
-  title: string;
-  subtitle: string;
-  time: string;
-  status?: 'success' | 'pending' | 'error';
-}
-
-const RecentActivity: React.FC<RecentActivityProps> = ({ type, title, subtitle, time, status }) => {
-  const getIcon = () => {
-    switch (type) {
-      case 'session': return <MessageSquare size={20} color="#8B5CF6" />;
-      case 'payment': return <DollarSign size={20} color="#10B981" />;
-      case 'email': return <Mail size={20} color="#3B82F6" />;
-      case 'error': return <AlertCircle size={20} color="#EF4444" />;
-    }
-  };
-
-  const getStatusIcon = () => {
-    switch (status) {
-      case 'success': return <CheckCircle size={16} color="#10B981" />;
-      case 'pending': return <Clock size={16} color="#F59E0B" />;
-      case 'error': return <AlertCircle size={16} color="#EF4444" />;
-      default: return null;
-    }
-  };
-
-  return (
-    <TouchableOpacity style={styles.activityItem}>
-      <View style={styles.activityIcon}>{getIcon()}</View>
-      <View style={styles.activityContent}>
-        <Text style={styles.activityTitle}>{title}</Text>
-        <Text style={styles.activitySubtitle}>{subtitle}</Text>
-      </View>
-      <View style={styles.activityRight}>
-        {getStatusIcon()}
-        <Text style={styles.activityTime}>{time}</Text>
-      </View>
-    </TouchableOpacity>
-  );
-};
-
-export default function DashboardScreen() {
-  const { stats, fetchDashboardStats } = useAgent();
-  const [refreshing, setRefreshing] = React.useState(false);
-
-  const { data: activities, isLoading } = useQuery({
-    queryKey: ['recent-activities'],
-    queryFn: async () => {
-      // Mock data - replace with actual API call
-      return [
-        {
-          type: 'session' as const,
-          title: 'Voice Session #1247',
-          subtitle: 'GPT-5 • 3 tools used',
-          time: '2 min ago',
-          status: 'success' as const,
-        },
-        {
-          type: 'payment' as const,
-          title: 'Payment Processed',
-          subtitle: '$49.99 • Stripe',
-          time: '15 min ago',
-          status: 'success' as const,
-        },
-        {
-          type: 'email' as const,
-          title: 'Follow-up Sent',
-          subtitle: 'Session notes to user',
-          time: '1 hour ago',
-          status: 'success' as const,
-        },
-        {
-          type: 'error' as const,
-          title: 'Tool Error Fixed',
-          subtitle: 'Browser action retry',
-          time: '2 hours ago',
-          status: 'error' as const,
-        },
-      ];
-    },
-  });
-
-  const onRefresh = React.useCallback(async () => {
-    setRefreshing(true);
-    await fetchDashboardStats();
-    setRefreshing(false);
-  }, [fetchDashboardStats]);
-
-  return (
-    <ScrollView 
-      style={styles.container}
-      contentContainerStyle={styles.scrollContent}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          tintColor="#8B5CF6"
-        />
+  const checkMicPermission = async () => {
+    if (Platform.OS === 'web') {
+      try {
+        await navigator.mediaDevices.getUserMedia({ audio: true });
+        setHasPermission(true);
+      } catch {
+        setHasPermission(false);
       }
-    >
-      <View style={styles.header}>
-        <Text style={styles.greeting}>Agent Control Center</Text>
-        <Text style={styles.subGreeting}>System Overview</Text>
-      </View>
+    } else {
+      setHasPermission(true);
+    }
+  };
 
-      <View style={styles.statsGrid}>
-        <StatCard
-          title="Active Sessions"
-          value={stats.activeSessions}
-          icon={<Activity size={24} color="#FFFFFF" />}
-          trend={12}
-          gradient={['#8B5CF6', '#7C3AED']}
-        />
-        <StatCard
-          title="Total Revenue"
-          value={`$${stats.totalRevenue.toLocaleString()}`}
-          icon={<DollarSign size={24} color="#FFFFFF" />}
-          trend={8}
-          gradient={['#10B981', '#059669']}
-        />
-        <StatCard
-          title="Messages Today"
-          value={stats.messagesToday}
-          icon={<MessageSquare size={24} color="#FFFFFF" />}
-          gradient={['#3B82F6', '#2563EB']}
-        />
-        <StatCard
-          title="Emails Sent"
-          value={stats.emailsSent}
-          icon={<Mail size={24} color="#FFFFFF" />}
-          gradient={['#F59E0B', '#D97706']}
-        />
-      </View>
+  const startVAPISession = () => {
+    const sessionId = Date.now().toString();
+    router.push(`/session/${sessionId}`);
+  };
 
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Recent Activity</Text>
-          <TouchableOpacity>
-            <Text style={styles.seeAll}>See All</Text>
+  const toggleRecording = () => {
+    setIsRecording(!isRecording);
+    if (!isRecording) {
+      setTranscript('Listening for voice input...');
+    } else {
+      setTranscript('Processing your request...');
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Voice AI Agent</Text>
+          <Text style={styles.subtitle}>Ready to assist with voice commands</Text>
+        </View>
+
+        <View style={styles.permissionCard}>
+          {hasPermission ? (
+            <View style={styles.permissionGranted}>
+              <Mic size={24} color="#10B981" />
+              <Text style={styles.permissionText}>Microphone access granted</Text>
+            </View>
+          ) : (
+            <View style={styles.permissionDenied}>
+              <MicOff size={24} color="#EF4444" />
+              <Text style={styles.permissionText}>Microphone permission required</Text>
+              <TouchableOpacity style={styles.permissionButton} onPress={checkMicPermission}>
+                <Text style={styles.permissionButtonText}>Grant Permission</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+
+        <DeviceSelector />
+        
+        <View style={styles.metricsRow}>
+          <LatencyChip latency={latency} />
+          <View style={styles.statusChip}>
+            <Activity size={16} color="#10B981" />
+            <Text style={styles.statusText}>Connected</Text>
+          </View>
+        </View>
+
+        <VoiceHUD 
+          isRecording={isRecording}
+          onToggleRecording={toggleRecording}
+          hasPermission={hasPermission}
+        />
+
+        <View style={styles.transcriptPreview}>
+          <Text style={styles.transcriptLabel}>Live Transcript</Text>
+          <View style={styles.transcriptBox}>
+            <Text style={styles.transcriptText}>
+              {transcript || 'Your voice input will appear here...'}
+            </Text>
+          </View>
+        </View>
+
+        <TouchableOpacity 
+          style={[styles.startButton, !hasPermission && styles.startButtonDisabled]} 
+          onPress={startVAPISession}
+          disabled={!hasPermission}
+        >
+          <Play size={20} color="#FFFFFF" />
+          <Text style={styles.startButtonText}>Start with VAPI</Text>
+        </TouchableOpacity>
+
+        <View style={styles.quickActions}>
+          <TouchableOpacity style={styles.actionButton} onPress={() => router.push('/projector')}>
+            <Settings size={18} color="#8B5CF6" />
+            <Text style={styles.actionText}>Projector Mode</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity style={styles.actionButton} onPress={() => router.push('/ops')}>
+            <Activity size={18} color="#8B5CF6" />
+            <Text style={styles.actionText}>Operator Console</Text>
           </TouchableOpacity>
         </View>
-
-        {isLoading ? (
-          <ActivityIndicator size="small" color="#8B5CF6" style={styles.loader} />
-        ) : (
-          <View style={styles.activityList}>
-            {activities?.map((activity, index) => (
-              <RecentActivity key={index} {...activity} />
-            ))}
-          </View>
-        )}
-      </View>
-
-      <View style={styles.systemStatus}>
-        <LinearGradient
-          colors={['#065F46', '#047857']}
-          style={styles.statusCard}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-        >
-          <CheckCircle size={20} color="#FFFFFF" />
-          <Text style={styles.statusText}>All Systems Operational</Text>
-        </LinearGradient>
-      </View>
-    </ScrollView>
+      </ScrollView>
+      
+      <ConsentBar />
+    </SafeAreaView>
   );
 }
 
@@ -229,138 +133,138 @@ const styles = StyleSheet.create({
     backgroundColor: '#0A0A0F',
   },
   scrollContent: {
-    paddingBottom: 20,
+    padding: 20,
+    paddingBottom: 100,
   },
   header: {
-    padding: 20,
-    paddingTop: Platform.OS === 'ios' ? 10 : 20,
+    alignItems: 'center',
+    marginBottom: 30,
   },
-  greeting: {
-    fontSize: 28,
+  title: {
+    fontSize: 32,
     fontWeight: 'bold',
     color: '#FFFFFF',
-    marginBottom: 4,
-  },
-  subGreeting: {
-    fontSize: 16,
-    color: '#9CA3AF',
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    paddingHorizontal: 10,
-    gap: 10,
-  },
-  statCard: {
-    flex: 1,
-    minWidth: '47%',
-    padding: 16,
-    borderRadius: 16,
-    minHeight: 100,
-  },
-  statCardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     marginBottom: 8,
   },
-  trendContainer: {
+  subtitle: {
+    fontSize: 16,
+    color: '#9CA3AF',
+    textAlign: 'center',
+  },
+  permissionCard: {
+    backgroundColor: '#1A1A2E',
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#2D2D44',
+  },
+  permissionGranted: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    justifyContent: 'center',
   },
-  trendText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  statValue: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    marginBottom: 4,
-  },
-  statTitle: {
-    fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.8)',
-  },
-  section: {
-    marginTop: 24,
-    paddingHorizontal: 20,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  permissionDenied: {
     alignItems: 'center',
-    marginBottom: 16,
   },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: '600',
+  permissionText: {
     color: '#FFFFFF',
-  },
-  seeAll: {
-    fontSize: 14,
-    color: '#8B5CF6',
+    fontSize: 16,
+    marginLeft: 10,
     fontWeight: '500',
   },
-  activityList: {
-    gap: 12,
+  permissionButton: {
+    backgroundColor: '#8B5CF6',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+    marginTop: 15,
   },
-  activityItem: {
+  permissionButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 30,
+  },
+  statusChip: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#1A1A2E',
-    padding: 16,
-    borderRadius: 12,
-    gap: 12,
-  },
-  activityIcon: {
-    width: 40,
-    height: 40,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: 20,
-    backgroundColor: 'rgba(139, 92, 246, 0.1)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  activityContent: {
-    flex: 1,
-  },
-  activityTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#FFFFFF',
-    marginBottom: 2,
-  },
-  activitySubtitle: {
-    fontSize: 13,
-    color: '#9CA3AF',
-  },
-  activityRight: {
-    alignItems: 'flex-end',
-    gap: 4,
-  },
-  activityTime: {
-    fontSize: 12,
-    color: '#6B7280',
-  },
-  systemStatus: {
-    marginTop: 24,
-    paddingHorizontal: 20,
-    marginBottom: 20,
-  },
-  statusCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 16,
-    borderRadius: 12,
-    gap: 12,
+    borderWidth: 1,
+    borderColor: '#10B981',
   },
   statusText: {
-    fontSize: 15,
+    color: '#10B981',
+    fontSize: 12,
     fontWeight: '600',
-    color: '#FFFFFF',
+    marginLeft: 6,
   },
-  loader: {
-    marginTop: 20,
+  transcriptPreview: {
+    marginBottom: 30,
+  },
+  transcriptLabel: {
+    color: '#9CA3AF',
+    fontSize: 14,
+    marginBottom: 10,
+    fontWeight: '500',
+  },
+  transcriptBox: {
+    backgroundColor: '#1A1A2E',
+    borderRadius: 12,
+    padding: 16,
+    minHeight: 80,
+    borderWidth: 1,
+    borderColor: '#2D2D44',
+  },
+  transcriptText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  startButton: {
+    backgroundColor: '#8B5CF6',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    borderRadius: 12,
+    marginBottom: 20,
+  },
+  startButtonDisabled: {
+    backgroundColor: '#4B5563',
+  },
+  startButtonText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '600',
+    marginLeft: 8,
+  },
+  quickActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  actionButton: {
+    flex: 1,
+    backgroundColor: '#1A1A2E',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#2D2D44',
+  },
+  actionText: {
+    color: '#8B5CF6',
+    fontSize: 14,
+    fontWeight: '500',
+    marginLeft: 6,
   },
 });

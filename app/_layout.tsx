@@ -32,7 +32,7 @@ function RootLayoutNav() {
       <Stack.Screen 
         name="session/[id]" 
         options={{ 
-          title: "Session Details",
+          title: "Conversation Stage",
           presentation: "modal",
           headerStyle: {
             backgroundColor: '#1A1A2E',
@@ -43,6 +43,44 @@ function RootLayoutNav() {
         name="payment/[id]" 
         options={{ 
           title: "Payment Details",
+          presentation: "modal",
+          headerStyle: {
+            backgroundColor: '#1A1A2E',
+          },
+        }} 
+      />
+      <Stack.Screen 
+        name="projector" 
+        options={{ 
+          title: "Projector Mode",
+          headerShown: false,
+          presentation: "fullScreenModal",
+        }} 
+      />
+      <Stack.Screen 
+        name="checkout" 
+        options={{ 
+          title: "Autumn Checkout",
+          presentation: "modal",
+          headerStyle: {
+            backgroundColor: '#1A1A2E',
+          },
+        }} 
+      />
+      <Stack.Screen 
+        name="email/preview" 
+        options={{ 
+          title: "Email Preview",
+          presentation: "modal",
+          headerStyle: {
+            backgroundColor: '#1A1A2E',
+          },
+        }} 
+      />
+      <Stack.Screen 
+        name="ops" 
+        options={{ 
+          title: "Operator Console",
           presentation: "modal",
           headerStyle: {
             backgroundColor: '#1A1A2E',
