@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated, Platform } from 'react-native';
 import { Mic, MicOff, Volume2, VolumeX } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -21,20 +21,37 @@ export const VoiceHUD: React.FC<VoiceHUDProps> = ({
   const [pulseAnim] = useState(new Animated.Value(1));
   const [vuMeterAnim] = useState(new Animated.Value(0));
   const [state, setState] = useState<'idle' | 'listening' | 'thinking' | 'speaking'>('idle');
+  const pulseLoopRef = useRef<Animated.CompositeAnimation | null>(null);
+  const vuLoopRef = useRef<Animated.CompositeAnimation | null>(null);
 
   useEffect(() => {
     if (isRecording) {
       setState('listening');
-      startPulseAnimation();
-      startVUMeterAnimation();
+      // Prevent duplicate loops by stopping any existing ones first
+      if (pulseLoopRef.current && (pulseLoopRef.current as any).stop) {
+        (pulseLoopRef.current as any).stop();
+      }
+      if (vuLoopRef.current && (vuLoopRef.current as any).stop) {
+        (vuLoopRef.current as any).stop();
+      }
+      pulseLoopRef.current = startPulseAnimation();
+      vuLoopRef.current = startVUMeterAnimation();
     } else {
       setState('idle');
+      if (pulseLoopRef.current && (pulseLoopRef.current as any).stop) {
+        (pulseLoopRef.current as any).stop();
+        pulseLoopRef.current = null;
+      }
+      if (vuLoopRef.current && (vuLoopRef.current as any).stop) {
+        (vuLoopRef.current as any).stop();
+        vuLoopRef.current = null;
+      }
       stopAnimations();
     }
   }, [isRecording]);
 
   const startPulseAnimation = () => {
-    Animated.loop(
+    const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulseAnim, {
           toValue: 1.2,
@@ -47,11 +64,13 @@ export const VoiceHUD: React.FC<VoiceHUDProps> = ({
           useNativeDriver: true,
         }),
       ])
-    ).start();
+    );
+    loop.start();
+    return loop;
   };
 
   const startVUMeterAnimation = () => {
-    Animated.loop(
+    const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(vuMeterAnim, {
           toValue: Math.random() * 0.8 + 0.2,
@@ -59,10 +78,13 @@ export const VoiceHUD: React.FC<VoiceHUDProps> = ({
           useNativeDriver: false,
         }),
       ])
-    ).start();
+    );
+    loop.start();
+    return loop;
   };
 
   const stopAnimations = () => {
+    // Stop any running animations and reset safely
     pulseAnim.stopAnimation();
     vuMeterAnim.stopAnimation();
     Animated.timing(pulseAnim, {
@@ -71,6 +93,15 @@ export const VoiceHUD: React.FC<VoiceHUDProps> = ({
       useNativeDriver: true,
     }).start();
   };
+
+  // Cleanup on unmount to avoid animation leaks
+  useEffect(() => {
+    return () => {
+      try { pulseLoopRef.current && (pulseLoopRef.current as any).stop && (pulseLoopRef.current as any).stop(); } catch {}
+      try { vuLoopRef.current && (vuLoopRef.current as any).stop && (vuLoopRef.current as any).stop(); } catch {}
+      stopAnimations();
+    };
+  }, []);
 
   const getStateColor = () => {
     switch (state) {

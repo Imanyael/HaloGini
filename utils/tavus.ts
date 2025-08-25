@@ -25,8 +25,9 @@ export async function createTavusConversation({
   document_tags?: string[];
   properties?: Record<string, any>;
 }) {
-  const apiKey = process.env.TARVUS_API_KEY;
-  if (!apiKey) throw new Error("TARVUS_API_KEY not set in environment");
+  // Prefer the correct env var name; support legacy misspelling for backward compatibility
+  const apiKey = process.env.TAVUS_API_KEY || process.env.TARVUS_API_KEY;
+  if (!apiKey) throw new Error("TAVUS_API_KEY not set in environment");
 
   const response = await fetch("https://tavusapi.com/v2/conversations", {
     method: "POST",
