@@ -11,15 +11,18 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-app = FastAPI(title="Vapi Voice Assistant State Monitor", version="0.1.0")
+app = FastAPI(title="Vapi Voice Assistant State Monitor", version="0.1.1")
 
-# CORS (adjust origin list for production)
+# CORS (use environment to restrict in production)
+ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "*")
+allowed_origins_list = [o.strip() for o in ALLOWED_ORIGINS.split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=allowed_origins_list,
+    allow_credentials=False if allowed_origins_list == ["*"] else True,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 class UserState(BaseModel):
